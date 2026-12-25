@@ -1,4 +1,4 @@
-/* w2ui 2.0.x (nightly) (12/25/2026, 8:03:04 AM) (c) http://w2ui.com, vitmalina@gmail.com */
+/* w2ui 2.0.x (nightly) (12/25/2026, 8:03:40 AM) (c) http://w2ui.com, vitmalina@gmail.com */
 /**
  * Part of w2ui 2.0 library
  *  - Dependencies: w2utils
@@ -2438,6 +2438,14 @@ class Utils {
                     delete options[name + '_' + suffix]
                 }
             })
+            // Keep the action name (yes/no/ok/cancel) as the promise method name.
+            // The dialog builders use the button text as the method name when the
+            // action is a plain string, so a localized label ("Yes" -> "Si") would
+            // expose .si() instead of .yes(). Wrapping the label in an object keeps
+            // the localized text and the canonical method name.
+            if (typeof btn[name] == 'string') {
+                btn[name] = { text: btn[name], class: '', style: '', attrs: '' }
+            }
         })
         if (btns.includes('yes') && btns.includes('no')) {
             if (w2utils.settings.macButtonOrder) {
@@ -17415,7 +17423,7 @@ class w2grid extends w2base {
             })
         }
         if (w2utils.isMobile) {
-            records.append(frecords)
+            records.add(frecords)
                 .on('click', { delegate: 'tr' }, (event) => {
                     let index = query(event.delegate).attr('index') // don't read recid directly as it could be a number or a string
                     let recid = this.records[index]?.recid
