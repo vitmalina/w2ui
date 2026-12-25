@@ -1,4 +1,4 @@
-/* w2ui 2.0.x (nightly) (6/9/2026, 2:27:52 PM) (c) http://w2ui.com, vitmalina@gmail.com */
+/* w2ui 2.0.x (nightly) (12/25/2026, 8:03:04 AM) (c) http://w2ui.com, vitmalina@gmail.com */
 /**
  * Part of w2ui 2.0 library
  *  - Dependencies: w2utils
@@ -4181,12 +4181,17 @@ function w2alert(msg, title, callBack) {
     } else {
         prom = w2popup.open(options)
     }
-    prom.ok(event => {
+    let handleOk = (event) => {
         if (typeof event.detail.self?.close == 'function') {
             event.detail.self.close()
         }
         if (typeof callBack == 'function') callBack()
-    })
+    }
+    if (typeof prom.ok === 'function') {
+        prom.ok(handleOk)
+    } else {
+        prom.action(handleOk)
+    }
     return prom
 }
 function w2confirm(msg, title, callBack) {
@@ -8064,7 +8069,8 @@ class w2toolbar extends w2base {
                 }
             })
         }
-        if (['menu', 'menu-radio', 'menu-check'].includes(it.type) && it.checked) {
+        // the drop is shown with a timer after the click, so the item can be checked while its menu is not displayed yet
+        if (['menu', 'menu-radio', 'menu-check'].includes(it.type) && it.checked && w2tooltip.get(this.name + '-drop')?.displayed) {
             // check selected items
             let selected = Array.isArray(it.selected) ? it.selected : [it.selected]
             let items = typeof it.items == 'function' ? it.items(it) : [...it.items]
@@ -12280,12 +12286,12 @@ class w2grid extends w2base {
             'save'     : { type: 'button', id: 'w2ui-save', text: 'Save', tooltip: w2utils.lang('Save changed records'), icon: 'w2ui-icon-check' }
         }
         this.operators = { // for search fields
-            'text': ['is', 'begins', 'contains', 'ends', 'is not'], // could have "in" and "not in"
+            'text': ['is', 'begins', 'contains', 'ends', 'is not', 'regex'], // could have "in" and "not in"
             'number': ['=', 'between', '>', '<', '>=', '<=', '!='],
             'date'    : ['is', { oper: 'less', text: 'before'}, { oper: 'more', text: 'since' }, 'between'],
             'list'    : ['is'],
             'hex'     : ['is', 'between'],
-            'color'   : ['is', 'begins', 'contains', 'ends'],
+            'color'   : ['is', 'begins', 'contains', 'ends', 'regex'],
             'enum'    : ['in', 'not in']
             // -- all possible
             // "text"    : ['is', 'begins', 'contains', 'ends'],
@@ -13223,6 +13229,12 @@ class w2grid extends w2base {
                         break
                     case 'contains':
                         if (val1.indexOf(val2) >= 0) fl++ // do not hide record
+                        break
+                    case 'regex':
+                    case 'matches':
+                        try {
+                            if (val1b != null && typeof val1b != 'object' && new RegExp(sdata.value, 'i').test(val1b)) fl++ // do not hide record
+                        } catch (e) {}
                         break
                     case 'null':
                         if (obj.parseField(rec, search.field) == null) fl++ // do not hide record
@@ -17248,12 +17260,17 @@ class w2grid extends w2base {
                     let fld   = this.getSearch(sdata.field)
                     if (!fld || fld.hidden) continue
                     let ind = this.getColumn(sdata.field, true)
-                    search.push({ field: sdata.field, search: sdata.value, col: ind })
+                    search.push({
+                        field: sdata.field,
+                        search: sdata.value,
+                        col: ind,
+                        isRegex: ['regex', 'matches'].includes(sdata.operator)
+                    })
                 }
                 if (search.length > 0) {
                     search.forEach((item) => {
                         let el = query(this.box).find('td[col="'+ item.col +'"]:not(.w2ui-head)')
-                        w2utils.marker(el, item.search)
+                        w2utils.marker(el, item.search, item.isRegex ? { isRegex: true } : undefined)
                     })
                 }
             }, 50)
@@ -19939,12 +19956,17 @@ class w2grid extends w2base {
                     let fld   = obj.getSearch(sdata.field)
                     if (!fld || fld.hidden) continue
                     let ind = obj.getColumn(sdata.field, true)
-                    search.push({ field: sdata.field, search: sdata.value, col: ind })
+                    search.push({
+                        field: sdata.field,
+                        search: sdata.value,
+                        col: ind,
+                        isRegex: ['regex', 'matches'].includes(sdata.operator)
+                    })
                 }
                 if (search.length > 0) {
                     search.forEach((item) => {
                         let el = query(obj.box).find('td[col="'+ item.col +'"]:not(.w2ui-head)')
-                        w2utils.marker(el, item.search)
+                        w2utils.marker(el, item.search, item.isRegex ? { isRegex: true } : undefined)
                     })
                 }
             }, 50)
@@ -22179,7 +22201,7 @@ class w2form extends w2base {
             if (page == null) page = field.html.page
             if (column == null) column = field.html.column
             // input control
-            let input = `<input id="${field.field}" name="${field.field}" class="w2ui-input ${field.html.class ?? ''}" type="text" ${field.html.attr + tabindex_str}>`
+            let input = `<input id="${field.field}" name="${field.field}" class="w2ui-input ${field.html.class ?? ''}" type="text" ${field.html.attr + tabindex_str}/>`
             switch (field.type) {
                 case 'pass':
                 case 'password':
@@ -22188,7 +22210,7 @@ class w2form extends w2base {
                 case 'checkbox': {
                     input = `
                         <label class="w2ui-box-label">
-                            <input id="${field.field}" name="${field.field}" class="w2ui-input ${field.html.class ?? ''}" type="checkbox" ${field.html.attr + tabindex_str}>
+                            <input id="${field.field}" name="${field.field}" class="w2ui-input ${field.html.class ?? ''}" type="checkbox" ${field.html.attr + tabindex_str}/>
                             <span>${field.html.label}</span>
                         </label>`
                     break
@@ -22209,7 +22231,7 @@ class w2form extends w2base {
                             <div class="w2ui-field-item">
                                 <label class="w2ui-box-label">
                                     <input id="${field.field + i}" name="${field.field}" class="w2ui-input ${field.html.class ?? ''}" type="checkbox"
-                                        ${tabindex_str} data-value="${items[i].id}" data-index="${i}">
+                                        ${tabindex_str} data-value="${items[i].id}" data-index="${i}"/>
                                     <span>&#160;${items[i].text}</span>
                                 </label>
                             </div>`
@@ -22233,7 +22255,7 @@ class w2form extends w2base {
                                 <label class="w2ui-box-label">
                                     <input id="${field.field + i}" name="${field.field}" class="w2ui-input ${field.html.class ?? ''}" type="radio"
                                         ${(i === 0 ? tabindex_str : '')}
-                                        data-value="${items[i].id}" data-index="${i}">
+                                        data-value="${items[i].id}" data-index="${i}"/>
                                     <span>&#160;${items[i].text}</span>
                                 </label>
                             </div>`
@@ -22262,7 +22284,7 @@ class w2form extends w2base {
                         <div>
                             <div id="${field.field}-tb" class="w2ui-form-switch ${field.html.class ?? ''}" ${field.html.attr}></div>
                             <input id="${field.field}" name="${field.field}" ${tabindex_str} class="w2ui-input"
-                                style="position: absolute; right: 0px; margin-top: -30px; width: 1px; padding: 0; opacity: 0">
+                                style="position: absolute; right: 0px; margin-top: -30px; width: 1px; padding: 0; opacity: 0"/>
                             <span style="position: absolute; margin-top: -2px;">${field.html.text ?? ''}</span>
                         </div>
                         `
@@ -22277,7 +22299,7 @@ class w2form extends w2base {
                         txt = `<span style="position: relative; left: 4px; top: -4px">${txt}</span>`
                     }
                     input = `<input id="${field.field}" name="${field.field}" class="w2ui-input w2ui-toggle w2ui-small ${field.html.class ?? ''}"
-                                type="checkbox" ${field.html.attr + tabindex_str}>
+                                type="checkbox" ${field.html.attr + tabindex_str}/>
                             <div><div></div></div>
                             ${txt}`
                     break
@@ -22289,7 +22311,7 @@ class w2form extends w2base {
                     field.html.tabindex = tabindex
                     field.html.tabindex_str = tabindex_str
                     input = '<span style="float: right">' + (field.html.text || '') + '</span>' +
-                            '<input id="'+ field.field +'" name="'+ field.field +'" type="hidden" '+ field.html.attr + tabindex_str + '>'+
+                            '<input id="'+ field.field +'" name="'+ field.field +'" type="hidden" '+ field.html.attr + tabindex_str + '/>'+
                             '<div class="w2ui-map-container"></div>'
                     break
                 case 'div':
@@ -22814,7 +22836,7 @@ class w2form extends w2base {
                 (function (obj, field) {
                     field.el.mapAdd = function(field, div, cnt, empty) {
                         let attr = (field.disabled ? ' readOnly ' : '') + (field.html.tabindex_str || '')
-                        let html = `<input type="text" ${(field.html.value.attr ?? '') + attr} class="w2ui-input ${field.html.class ?? ''} w2ui-map value">`
+                        let html = `<input type="text" ${(field.html.value.attr ?? '') + attr} class="w2ui-input ${field.html.class ?? ''} w2ui-map value"/>`
                             + `${field.html.value.text || ''}`
                         if (typeof field.html.render == 'function') {
                             html = field.html.render.call(self, { empty: empty === true, ind: cnt, field, div })
@@ -22831,7 +22853,7 @@ class w2form extends w2base {
                             }
                         } else if (field.type == 'map') {
                             // has key input in front
-                            html = `<input type="text" ${(field.html.key.attr ?? '') + attr} class="w2ui-input ${field.html.class ?? ''} w2ui-map key">
+                            html = `<input type="text" ${(field.html.key.attr ?? '') + attr} class="w2ui-input ${field.html.class ?? ''} w2ui-map key"/>
                                 ${field.html.key.text || ''}
                             ` + html
                         }
@@ -23169,7 +23191,7 @@ class w2form extends w2base {
                 .find('div:not(.w2ui-field-helper) > input, select, textarea, div > label:nth-child(1) > [type=radio]')
                 .filter(':not(.file-input)')
             // find visible (offsetParent == null for any element is not visible)
-            while (inputs[focus].offsetParent == null && inputs.length > focus) {
+            while (focus < inputs.length && inputs[focus].offsetParent == null) {
                 focus++
             }
             if (inputs[focus]) {
@@ -23179,7 +23201,7 @@ class w2form extends w2base {
             // focus field by name
             $input = query(this.box).find(`[name='${focus}']`)
         }
-        if ($input.length > 0){
+        if ($input && $input.length > 0){
             $input.get(0).focus()
         }
         return $input
