@@ -231,6 +231,7 @@ info = {
                             // or an object in the form { 'caption_1': 'field_1', ..., 'caption_N': 'field_N' }
     render      : null,     // function to render the info bubble, gets passed (record, index, column_index)
     showEmpty   : false,    // flag to indicate if fields with empty values should be part of the bubble
+    showIconIfEmptyValue: true, // boolean or function(record, extra) controlling the icon for an empty cell
     maxLength   : null,     // integer, max length of individual field values, after which they are cut off
     showOn      : 'click',  // string, e.g. 'mouseover|mouseenter|...',
     hideOn      : '',       // string, e.g. 'mouseout|mouseleave|...',
@@ -239,3 +240,9 @@ info = {
 }
 </textarea>
 There can only ever be one info bubble visible at a time. By default, the bubble will only show when you click the icon and will hide when you click anywhere else.
+<p>
+Set <span class="argument">info.showIconIfEmptyValue</span> to <b>false</b> to hide the icon when the displayed cell is empty.
+A function receives the record and an object with <b>self</b>, <b>index</b>, <b>colIndex</b> and <b>summary</b>.
+It runs only for empty cells and can return <b>false</b> to hide the icon for that row. Zero and false are values.
+The separate <span class="argument">showEmpty</span> option controls which fields appear inside the bubble.
+</p>
