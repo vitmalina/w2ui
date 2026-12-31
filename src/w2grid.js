@@ -8457,7 +8457,15 @@ class w2grid extends w2base {
         }
         // info bubble
         if (col.info === true) col.info = {}
-        if (col.info != null) {
+        let showInfo = col.info != null
+        if (showInfo && value === '') {
+            let showWhenEmpty = col.info.showIconIfEmptyValue
+            if (typeof showWhenEmpty == 'function') {
+                showWhenEmpty = showWhenEmpty(record, { self: this, index: ind, colIndex: col_ind, summary: !!summary })
+            }
+            showInfo = showWhenEmpty !== false
+        }
+        if (showInfo) {
             let infoIcon = 'w2ui-icon-info'
             if (typeof col.info.icon == 'function') {
                 infoIcon = col.info.icon(record, { self: this, index: ind, colIndex: col_ind, summary: !!summary })
