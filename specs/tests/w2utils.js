@@ -531,6 +531,21 @@ QUnit.module('w2utils', () => {
             { a: '<b>1</b>,2{1}</i>', b: '<b>', c: '1' }, "Object" );
     })
 
+    QUnit.test("prepareParams()", (assert) => {
+        let get = (dataType) => {
+            let url = new URL('http://localhost/records')
+            let options = w2utils.prepareParams(url, { method: 'GET', headers: {}, body: { limit: 100 } }, { dataType })
+            assert.equal(options.body, null, "GET has no body" );
+            return url.searchParams.toString()
+        }
+        assert.equal(get('RESTFULL'), 'limit=100', "RESTFULL" );
+        assert.equal(get('RESTFULLJSON'), 'request=%7B%22limit%22%3A100%7D', "RESTFULLJSON" );
+        assert.equal(get((url, options) => {
+            url.searchParams.set('size', options.body.limit)
+            return { method: 'GET' }
+        }), 'size=100', "custom function" );
+    });
+
     QUnit.test("clone()", (assert) => {
         var values = [
             {

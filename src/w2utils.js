@@ -2422,7 +2422,8 @@ class Utils {
              * - if POST, PUT, DELETE it will be JSON encoded
              */
             case 'RESTFULL':
-            case 'RESTFULJSON': {
+            case 'RESTFULLJSON':
+            case 'RESTFULJSON': { // not in the docs, but it was the only spelling that worked
                 if (['POST', 'PUT', 'DELETE'].includes(fetchOptions.method)) {
                     fetchOptions.headers['Content-Type'] = 'application/json'
                 }
@@ -2455,11 +2456,11 @@ class Utils {
                 break
             }
             default: {
-                if (typeof dataType == 'fuction') {
+                if (typeof dataType == 'function') {
                     // do nothing, it is custom function that will handle everything
                     fetchOptions = dataType(url, fetchOptions, options)
                 } else {
-                    console.log(`ERROR: Unsupported dataType "${dataType}". Supported types are JSON (default), HTTP, RESTFULL. For backward compatibility HTTPJSON is same as JSON. RESTULFLJSON will encode GET request as JSON.`)
+                    console.log(`ERROR: Unsupported dataType "${dataType}". Supported types are JSON (default), HTTP, RESTFULL. For backward compatibility HTTPJSON is same as JSON. RESTFULLJSON will encode GET request as JSON.`)
                 }
             }
         }
